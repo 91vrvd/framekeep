@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102322">
+  <meta name="description" content="在本地检查 iPhone 视频真实帧率、VFR、码率与 HDR，绕过 iOS 相册自动压 30 帧，一键导出符合抖音 60 帧规范的 CFR MP4。">
+  <title>帧留 Framekeep · 抖音 60 帧视频工作台</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/mediainfo.js"></script>
+  <script defer src="vendor/ffmpeg.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-icon">▥</span>帧留 <span class="en">FRAMEKEEP</span></a>
+  <nav>
+    <a href="#workbench">视频工作台</a>
+    <a href="#guide">抖音 60 帧指南</a>
+    <a href="#research">格式依据</a>
+  </nav>
+  <span class="local-badge">本地处理 · 原片不上传</span>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">IPHONE → 抖音 / 60 FPS WORKFLOW</div>
+      <h1>让流畅，<br>留在画面里<span class="mint">。</span></h1>
+      <p>把 iPhone 拍的 60 帧原片，洗成抖音最容易保留 60 帧的标准格式：<br>1080P · 恒定 60fps (CFR) · H.264 8-bit SDR · 受控码率 MP4。</p>
+      <a class="primary hero-cta" href="#workbench">开始检查并导出 60 帧</a>
+      <span class="hero-note">浏览器本地运算 · 视频不上传服务器 · 防 iOS 相册自动压 30 帧</span>
+    </div>
+    <div class="frame-art" aria-hidden="true">
+      <div class="art-grid"></div>
+      <div class="art-top"><span>CFR 60 FPS · H.264</span><span>DOUYIN READY</span></div>
+      <div class="film f1"></div>
+      <div class="film f2"></div>
+      <div class="film f3">
+        <span class="large60">60<span>fps</span></span>
+        <span class="frame-label">CONSTANT FRAME RATE</span>
+      </div>
+      <div class="art-bottom"><span>1080P · 12~16 Mbps</span><span>59.94 VFR → 60 CFR</span></div>
+    </div>
+  </section>
+
+  <div class="truth">
+    <span class="truth-icon">i</span>
+    <p><strong>先说实话：</strong>抖音没有“免转码白名单”，但上传 <strong>1080P · 恒定 60fps (CFR) · H.264 SDR · 码率 12~16 Mbps 的 MP4</strong> 并开启高清发布/使用网页端创作者中心，是实测最容易触发并保留 60 帧播放的规范；平台最终下发仍受网络与播放端影响。</p>
+  </div>
+
+  <section id="workbench" class="workbench">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">YOUR VIDEO, READY TO GO</span>
+        <h2>视频工作台</h2>
+      </div>
+      <span class="pill">MOV / MP4 · 设备本地运算</span>
+    </div>
+
+    <div class="workspace">
+      <div class="source-panel">
+        <div class="panel-title">
+          <h3>导入原片</h3>
+          <span>01 / SOURCE</span>
+        </div>
+
+        <label id="dropzone" class="dropzone" tabindex="0">
+          <input id="file-raw" type="file">
+          <span class="upload-icon">＋</span>
+          <strong>导入原片（防 iOS 自动降 30 帧）</strong>
+          <span>iPhone 请点此选「选取文件」，电脑可直接点击或拖入</span>
+          <small>不限类型直读原字节，绕过相册自动转码</small>
+        </label>
+
+        <div class="picker-bar">
+          <label class="secondary-btn">
+            <input id="file" type="file" accept="video/*,.mov,.mp4,.m4v" multiple>
+            从照片图库选视频
+          </label>
+          <button class="text-button" id="demo" type="button">加载 59.94 fps 演示片</button>
+        </div>
+
+        <div class="ios-tip">
+          <strong>iPhone 防降帧提醒：</strong>
+          从「照片图库」直接选 HEVC 60 帧视频时，iOS Safari 常会偷偷转码成 <strong>AVC 30 帧</strong>（体积骤减）。最稳做法：先在相册点分享 → <strong>「存储到文件」</strong>，再点上方大框选<strong>「选取文件」</strong>；或在照片选择器左下角点「选项」把格式改为<strong>「当前」</strong>。
+        </div>
+
+        <div id="source-preview" hidden>
+          <video id="preview" controls playsinline preload="metadata"></video>
+          <p id="filename" class="filename"></p>
+        </div>
+
+        <div class="privacy">
+          <span>◇</span>
+          <div>
+            <strong>你的画面，只在你这里</strong>
+            <p>解析和导出全部在当前设备浏览器内完成，不会上传到任何服务器。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-panel">
+        <div class="panel-title">
+          <h3>检查与导出</h3>
+          <span>02 / PREPARE</span>
+        </div>
+
+        <div id="empty-metrics" class="empty-metrics">导入后，自动检测真实帧率、VFR/CFR、码率与 HDR</div>
+        <div id="metrics" class="metrics" hidden></div>
+        <div id="ios-alert" class="ios-alert" hidden></div>
+        <div id="analysis" class="analysis" hidden></div>
+
+        <fieldset id="modes">
+          <legend>选择导出方案</legend>
+
+          <label class="mode active">
+            <input type="radio" name="mode" value="douyin60" checked>
+            <span class="radio-mark"></span>
+            <span>
+              <strong>抖音 60 帧专用（CFR 锁帧） <em>最稳推荐</em></strong>
+              <small>转为 H.264 High + 恒定 60fps (CFR) + 1080P + 受控码率 + BT.709 SDR + AAC 48kHz，消除 iPhone VFR 掉帧与 HDR 过曝。</small>
+            </span>
+          </label>
+
+          <label class="mode">
+            <input type="radio" name="mode" value="copy">
+            <span class="radio-mark"></span>
+            <span>
+              <strong>原画质转封装 <em class="neutral">无损秒出</em></strong>
+              <small>音视频流直接换壳为 MP4，不重编码；会原样保留 VFR、4K 超高码率或 HDR，适合已是标准 1080P 60 帧的素材。</small>
+            </span>
+          </label>
+
+          <label class="mode">
+            <input type="radio" name="mode" value="encode">
+            <span class="radio-mark"></span>
+            <span>
+              <strong>保留源时间戳高兼容 <em class="neutral">进阶</em></strong>
+              <small>H.264 CRF17 高画质编码，不改写原始帧时间戳（仅 SDR），适合想自己保留原始时间轴的场景。</small>
+            </span>
+          </label>
+        </fieldset>
+
+        <div id="douyin-settings" class="sub-settings">
+          <div class="setting-row">
+            <div>
+              <label class="select-label" for="douyin-res">输出分辨率</label>
+              <select id="douyin-res">
+                <option value="1080" selected>1080P（竖屏 1080×1920，抖音 60 帧最稳）</option>
+                <option value="original">保留原分辨率（4K 较易触发平台降帧）</option>
+              </select>
+            </div>
+            <div>
+              <label class="select-label" for="douyin-bitrate">目标码率上限</label>
+              <select id="douyin-bitrate">
+                <option value="14" selected>均衡推荐（上限 14 Mbps · 1080P60 黄金档）</option>
+                <option value="20">高动态画质（上限 20 Mbps · 运镜/细节多）</option>
+                <option value="8">保守防压（上限 8 Mbps · 贴近分发阈值）</option>
+              </select>
+            </div>
+          </div>
+          <label class="check-row" id="hdr-tone-wrap">
+            <input id="hdr-to-sdr" type="checkbox" checked>
+            <span>检测到 HDR / 杜比视界时，自动色调映射为标准 SDR (Rec.709)，避免上传抖音发白过曝</span>
+          </label>
+        </div>
+
+        <div id="encode-settings" class="sub-settings" hidden>
+          <label class="select-label" for="resolution">输出分辨率</label>
+          <select id="resolution">
+            <option value="original">保留原分辨率</option>
+            <option value="1080">长边最多 1920 / 短边最多 1080（不放大）</option>
+          </select>
+          <p class="subtle">此模式仅支持 SDR。HDR / 杜比视界请改用上方「抖音 60 帧专用」或「原画质转封装」。</p>
+        </div>
+
+        <button id="process" class="primary process" disabled>导入视频后开始处理</button>
+        <button id="cancel" class="text-button" hidden>取消处理</button>
+        <div class="progress-area" id="progress-area" hidden>
+          <progress id="progress" max="100" value="0"></progress>
+        </div>
+        <p id="status" role="status" aria-live="polite">支持 60 / 59.94 fps 原片；实际参数以本地检测结果为准。</p>
+
+        <div id="result" hidden class="result">
+          <strong id="result-title"></strong>
+          <p id="result-info"></p>
+          <div class="result-actions">
+            <a class="primary" id="download">下载 MP4</a>
+            <button class="text-button" id="report" type="button">下载检测报告</button>
+          </div>
+          <p class="subtle">iPhone 下载后在「文件」中打开视频 → 点分享 →「存储视频」到相册；最稳方式是用电脑传到 <strong>creator.douyin.com</strong>（抖音创作者服务平台）发布。</p>
+        </div>
+
+        <details class="desktop">
+          <summary>视频超过 300 MB 或手机处理较慢？用电脑 FFmpeg 一键导出</summary>
+          <p>网页导出上限 300 MB，长视频或 4K HDR 建议在电脑终端直接跑下面任一命令（把原片改名 <code>input.mov</code>）：</p>
+          <p><strong>1. 抖音 60 帧专用（推荐：1080P · CFR 60fps · H.264 · 受控码率）：</strong></p>
+          <pre>ffmpeg -i input.mov -map 0:v:0 -map '0:a:0?' -vf "scale=w='if(gte(iw,ih),min(1920,iw),min(1080,iw))':h='if(gte(iw,ih),min(1080,ih),min(1920,ih))':force_original_aspect_ratio=decrease:force_divisible_by=2" -vsync cfr -r 60 -c:v libx264 -profile:v high -level:v 4.2 -preset medium -crf 18 -maxrate 14M -bufsize 28M -g 60 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -ar 48000 -b:a 192k -movflags +faststart output_douyin_60fps.mp4</pre>
+          <p><strong>2. 无损转封装（仅换 MP4 壳，不改编码与帧率模式）：</strong></p>
+          <pre>ffmpeg -i input.mov -map 0:v:0 -map '0:a:0?' -c copy -movflags +faststart output_copy.mp4</pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="guide" class="guide">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">BEFORE YOU HIT PUBLISH</span>
+        <h2>抖音刷到真 60 帧的完整链路</h2>
+      </div>
+      <a href="https://creator.douyin.com/" target="_blank" rel="noopener">打开抖音创作者服务平台 ↗</a>
+    </div>
+
+    <div class="guide-grid">
+      <article>
+        <span class="step">01 / 拍摄与拿原片</span>
+        <h3>锁死 60 帧，避开微信和相册转码</h3>
+        <p>iPhone「设置 › 相机 › 录制视频」选 1080p/4K 60 fps 并关闭「自动 FPS」；普通场景建议关 HDR。传到电脑用 AirDrop 或数据线，绝不用微信直接发视频；手机进网页请先「存储到文件」再选。</p>
+      </article>
+      <article>
+        <span class="step">02 / 格式洗净</span>
+        <h3>把 VFR 59.94 洗成 CFR 60 帧 MP4</h3>
+        <p>iPhone 拍的 60 帧通常是可变帧率（VFR），直接上传容易被抖音判成异常而降回 30 帧。用本页「抖音 60 帧专用」导出为 1080P · CFR 60fps · H.264 8-bit SDR · 14 Mbps 上限的 MP4，最贴合平台转码链路。</p>
+      </article>
+      <article>
+        <span class="step">03 / 发布与验收</span>
+        <h3>网页端最稳，App 必开高清发布</h3>
+        <p>优先用电脑登录 <strong>抖音创作者服务平台 (creator.douyin.com)</strong> 上传；若用手机抖音 App，务必先在「设置 › 通用设置」开启<strong>高清视频发布</strong>。刚发布前 5~15 分钟平台还在转码，稍后在 Wi-Fi 下切高清画质复查。</p>
+      </article>
+    </div>
+
+    <div class="faq">
+      <details>
+        <summary>为什么我手机明明拍的 60 帧，刚才传到网页却显示 30 帧、体积也小了？</summary>
+        <p>这是 iOS Safari 的系统行为：从「照片图库」直接选 HEVC 60 帧视频时，系统会先偷偷转码成 H.264 30 帧再交给网页。只要先在照片里点分享 →「存储到文件」，再通过本页大框选「选取文件」（或在照片选择器左下角「选项」里选「当前」），就能 1:1 读到真正的 60 帧原片。</p>
+      </details>
+      <details>
+        <summary>为什么要从 59.94/59.96 可变帧率转成恒定 60 帧（CFR）？</summary>
+        <p>iPhone 为省电默认录 VFR（可变帧率），画面静止时帧间隔会拉长。抖音服务端转码对 VFR 不友好，容易降为 30 帧或音画漂移。转为恒定 60.000 fps（CFR）并设 1 秒关键帧间隔（GOP 60）后，平台识别更稳定。</p>
+      </details>
+      <details>
+        <summary>4K 60 帧和 1080P 60 帧，发抖音选哪个更好？</summary>
+        <p>绝大多数账号优先选 <strong>1080P 60 帧</strong>。抖音对 4K 和超高码率（如 30~50 Mbps）有更激进的二次压缩，反而容易被压糊或降帧；1080P 60 帧配 12~16 Mbps 码率上限是最稳的黄金档。</p>
+      </details>
+      <details>
+        <summary>30 帧视频能通过这里变成真正的 60 帧吗？</summary>
+        <p>不能。30 帧强行改 60 帧只会重复帧，不会变丝滑。若检测到原片低于 50 fps，本工具会保持原帧率并明确提示，绝不伪造 60 帧。</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="research" class="research">
+    <div>
+      <span class="eyebrow">BUILT ON FACTS</span>
+      <h2>格式参数依据与边界</h2>
+      <p>核验日期：2026 年 12 月 5 日。抖音 60 帧专用参数基于公开文档与创作者实测规范整理，目的是最大化通过平台高帧率转码；最终播放帧率仍由抖音服务端与观众端网络/设备决定。</p>
+    </div>
+    <div class="source-links">
+      <a href="https://support.apple.com/guide/iphone/iphc1827d32f/ios" target="_blank" rel="noopener">
+        <strong>Apple · iPhone 视频录制设置</strong>
+        <span>默认录 VFR 与自动 FPS；低光下可能自动降帧，需手动关闭自动 FPS</span>
+      </a>
+      <a href="https://partner.open-douyin.com/docs/resource/zh-CN/dop/develop/openapi/video-management/douyin/create-video/upload-video" target="_blank" rel="noopener">
+        <strong>抖音开放平台 · 视频上传规范</strong>
+        <span>推荐 MP4 (H.264 + AAC)，网页端创作者中心对大体积高帧率更友好</span>
+      </a>
+      <a href="https://ffmpeg.org/ffmpeg.html" target="_blank" rel="noopener">
+        <strong>FFmpeg · CFR / H.264 / Tone Mapping</strong>
+        <span>通过 -vsync cfr -r 60 稳定帧率，zscale + tonemap 将 HDR 安全映射至 BT.709 SDR</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a class="brand" href="#">▥ 帧留 <span class="en">FRAMEKEEP</span></a>
+  <p>让每一帧，好好留下。</p>
+  <a href="licenses.html">开源组件与许可</a>
+</footer>
+</body>
+</html>
