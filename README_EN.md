@@ -12,6 +12,10 @@ Browser-local 60fps video inspector and constant frame rate (CFR) export workben
 
 ---
 
+## Features at a Glance
+
+A 100% browser-local 60fps video inspection and export workbench (zero uploads) bringing together: **native raw file reads that avoid iOS Safari 30fps downsampling** with automatic low-fps alerts, **local MediaInfo stream/frame-rate analysis**, **ffmpeg.wasm 60fps Constant Frame Rate (CFR) export** (`1080p · H.264 High · BT.709 SDR` with automatic HDR/Dolby Vision tone mapping), **lossless streamcopy remuxing**, and **one-click desktop FFmpeg command generation for files over 300 MB**.
+
 ## Highlights
 
 - **Prevent iOS Safari 30fps downsampling**: Reads raw files without `accept` filtering so videos saved via Files keep original bytes, with alerts when input appears transcoded to 30fps.
